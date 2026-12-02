@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     FIREBASE_CREDENTIALS: str = ""
     FIREBASE_STORAGE_BUCKET: str = ""
 
-    BACKEND_CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
+    BACKEND_CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173,https://shopora-ai-202612.web.app,https://shopora-ai-202612.firebaseapp.com"
     RATE_LIMIT_PER_MINUTE: int = 60
 
     model_config = SettingsConfigDict(
