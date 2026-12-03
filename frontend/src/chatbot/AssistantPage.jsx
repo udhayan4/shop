@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { api } from '../services/api'
 import { useCart } from '../context/CartContext'
+import { useProducts } from '../context/ProductsContext'
 
 const WELCOME_MSG =
   "Hi! Welcome to Shopora. I'm your personal shopping assistant. What are you looking for today?"
@@ -116,6 +117,58 @@ export default function AssistantPage() {
   ])
   const [input, setInput] = useState('')
   const [typing, setTyping] = useState(false)
+  const { products: cachedProducts } = useProducts()
+  const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true)
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true)
+    const onOffline = () => setIsOnline(false)
+    window.addEventListener('online', onOnline)
+    window.addEventListener('offline', onOffline)
+    return () => {
+      window.removeEventListener('online', onOnline)
+      window.removeEventListener('offline', onOffline)
+    }
+  }, [])
+
+  function runOfflineAssistant(queryText) {
+    const q = queryText.toLowerCase()
+    if (q.includes('return') || q.includes('refund')) {
+      return {
+        content: 'Offline Mode: Shopora offers a 7-day easy return & full refund policy on all unused items in original packaging.',
+        products: [],
+      }
+    }
+    if (q.includes('shipping') || q.includes('delivery')) {
+      return {
+        content: 'Offline Mode: Standard delivery takes 2-4 business days across India.',
+        products: [],
+      }
+    }
+    const priceMatch = q.match(/under\s*₹?\s*(\d[\d,]*)/i)
+    const maxPrice = priceMatch ? Number(priceMatch[1].replace(/,/g, '')) : null
+    const tokens = q.replace(/under\s*₹?\s*\d[\d,]*/i, '').split(/\s+/).filter((t) => t.length > 2)
+    const matched = (cachedProducts || []).filter((p) => {
+      if (maxPrice !== null && Number(p.price) > maxPrice) return false
+      if (tokens.length === 0) return true
+      const hay = `${p.name} ${p.category} ${p.description}`.toLowerCase()
+      return tokens.some((t) => hay.includes(t))
+    })
+    if (q.includes('add') && matched.length > 0) {
+      addToCart(matched[0], 1)
+      return {
+        content: `Offline Mode: Added ${matched[0].name} (₹${matched[0].price}) to your cart.`,
+        products: [matched[0]],
+      }
+    }
+    const list = matched.length > 0 ? matched.slice(0, 4) : (cachedProducts || []).slice(0, 4)
+    return {
+      content: list.length
+        ? `Offline Mode: Here are ${list.length} matching product(s) from your cached catalog:`
+        : 'Offline Mode: No cached products found yet. Connect once to load the catalog.',
+      products: list,
+    }
+  }
   const [suggestions, setSuggestions] = useState(DEFAULT_SUGGESTIONS)
   const [showHistory, setShowHistory] = useState(false)
   const bottomRef = useRef(null)
@@ -199,13 +252,14 @@ export default function AssistantPage() {
         setSuggestions(res.suggested_questions)
       }
     } catch (err) {
+      const offlineReply = runOfflineAssistant(trimmed)
       setMessages((prev) => [
         ...prev,
         {
-          id: `err-${Date.now()}`,
+          id: `off-${Date.now()}`,
           role: 'assistant',
-          content: `Sorry, I couldn't complete that right now: ${err.message}`,
-          products: [],
+          content: offlineReply.content,
+          products: offlineReply.products,
         },
       ])
     } finally {
@@ -311,8 +365,10 @@ export default function AssistantPage() {
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h1 className="truncate text-sm font-bold text-white">Shopora AI Studio</h1>
-                  <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-                    Online
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                    isOnline ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'
+                  }`}>
+                    {isOnline ? 'Online' : 'Offline Mode'}
                   </span>
                 </div>
                 <p className="truncate text-xs text-indigo-200">
