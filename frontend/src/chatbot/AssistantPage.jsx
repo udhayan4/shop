@@ -299,17 +299,24 @@ export default function AssistantPage() {
         </aside>
 
         {/* Main Chat Area */}
-        <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-white">
-          {/* Header */}
-          <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-gradient-to-r from-indigo-50/70 via-white to-violet-50/40 px-4 py-3 sm:px-6">
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-gradient-to-b from-slate-50/70 to-white">
+          {/* Animated Aurora Header */}
+          <div className="relative flex items-center justify-between gap-2 overflow-hidden bg-gradient-to-r from-slate-900 via-indigo-950 to-violet-900 px-4 py-3.5 text-white shadow-md sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-xs">
-                <Sparkles className="h-4 w-4" />
+              <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-500 text-white shadow-lg ring-2 ring-white/20">
+                <Sparkles className="h-4 w-4 animate-pulse" />
+                <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 animate-ping rounded-full bg-emerald-400" />
+                <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400" />
               </div>
               <div className="min-w-0">
-                <h1 className="truncate text-sm font-bold text-slate-900">Shopora AI Assistant</h1>
-                <p className="truncate text-xs text-slate-500">
-                  Instant product search, comparisons &amp; order help
+                <div className="flex items-center gap-2">
+                  <h1 className="truncate text-sm font-bold text-white">Shopora AI Studio</h1>
+                  <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                    Online
+                  </span>
+                </div>
+                <p className="truncate text-xs text-indigo-200">
+                  Compare products, build bundles, upload room photos &amp; track orders
                 </p>
               </div>
             </div>
