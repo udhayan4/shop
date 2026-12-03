@@ -256,34 +256,116 @@ export default function AdminDashboard() {
           {/* Overview */}
           {activeTab === 'overview' && (
             <div className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-2xl font-bold text-slate-900">Store Overview</h1>
-                <button
-                  type="button"
-                  onClick={handleSeedSampleProducts}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-teal-700 active:scale-95"
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Seed Sample Products
-                </button>
-              </div>
-              {overview && (
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                  {[
-                    { label: 'Products', value: overview.stats.total_products },
-                    { label: 'Orders', value: overview.stats.total_orders },
-                    { label: 'Customers', value: overview.stats.total_customers },
-                    { label: 'Revenue', value: `₹${Number(overview.stats.total_revenue).toLocaleString('en-IN')}` },
-                    { label: 'Open Tickets', value: overview.stats.open_tickets },
-                    { label: 'Escalated Chats', value: overview.stats.escalated_conversations },
-                    { label: 'Low Stock', value: overview.stats.low_stock_products },
-                  ].map((stat) => (
-                    <div key={stat.label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-teal-200 hover:shadow-md">
-                      <p className="text-xs font-medium text-slate-500">{stat.label}</p>
-                      <p className="mt-1.5 text-2xl font-bold text-slate-900">{stat.value}</p>
-                    </div>
-                  ))}
+              {/* Animated Hero Banner */}
+              <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-teal-900 to-emerald-800 p-6 text-white shadow-lg">
+                <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-emerald-200 backdrop-blur-xs">
+                      <span className="h-2 w-2 animate-ping rounded-full bg-emerald-400" />
+                      Live Storefront Analytics
+                    </span>
+                    <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
+                      Shopora Command Center
+                    </h1>
+                    <p className="mt-1 text-sm text-teal-100">
+                      Real-time inventory, orders, and AI assistant performance.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleSeedSampleProducts}
+                    className="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-xs font-bold text-slate-900 shadow-md transition duration-200 hover:-translate-y-0.5 hover:bg-teal-50 active:scale-95"
+                  >
+                    <Sparkles className="h-4 w-4 text-teal-600" />
+                    Seed Sample Products
+                  </button>
                 </div>
+              </div>
+
+              {overview && (
+                <>
+                  {/* Animated KPI Grid */}
+                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                    {[
+                      { label: 'Total Revenue', value: `₹${Number(overview.stats.total_revenue).toLocaleString('en-IN')}`, accent: 'from-emerald-500 to-teal-600' },
+                      { label: 'Total Orders', value: overview.stats.total_orders, accent: 'from-blue-500 to-indigo-600' },
+                      { label: 'Products', value: overview.stats.total_products, accent: 'from-violet-500 to-purple-600' },
+                      { label: 'Customers', value: overview.stats.total_customers, accent: 'from-amber-500 to-orange-600' },
+                      { label: 'Open Tickets', value: overview.stats.open_tickets, accent: 'from-rose-500 to-pink-600' },
+                      { label: 'Escalated Chats', value: overview.stats.escalated_conversations, accent: 'from-fuchsia-500 to-rose-600' },
+                      { label: 'Low Stock Alerts', value: overview.stats.low_stock_products, accent: 'from-red-500 to-orange-600' },
+                    ].map((stat) => (
+                      <div
+                        key={stat.label}
+                        className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-teal-300 hover:shadow-lg"
+                      >
+                        <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${stat.accent} opacity-80 transition-opacity group-hover:opacity-100`} />
+                        <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                          {stat.label}
+                        </p>
+                        <p className="mt-2 text-2xl font-extrabold text-slate-900 transition-transform duration-300 group-hover:scale-105 origin-left">
+                          {stat.value}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Category Stock Breakdown & Recent Orders */}
+                  <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+                      <h2 className="text-base font-bold text-slate-900">Inventory by Category</h2>
+                      <p className="text-xs text-slate-500">Live stock distribution across your catalog</p>
+                      <div className="mt-4 space-y-3">
+                        {['Audio', 'Wearables', 'Tech', 'Accessories', 'Home'].map((cat) => {
+                          const catItems = products.filter((p) => (p.category || '').toLowerCase() === cat.toLowerCase())
+                          const totalStock = catItems.reduce((sum, p) => sum + Number(p.stock || 0), 0)
+                          const pct = Math.min(100, Math.round((totalStock / Math.max(1, products.length * 25)) * 100))
+                          return (
+                            <div key={cat}>
+                              <div className="flex justify-between text-xs font-medium text-slate-700">
+                                <span>{cat} ({catItems.length} items)</span>
+                                <span>{totalStock} units</span>
+                              </div>
+                              <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                                <div
+                                  className="h-full rounded-full bg-gradient-to-r from-teal-500 to-emerald-500 transition-all duration-700"
+                                  style={{ width: `${Math.max(6, pct)}%` }}
+                                />
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+                      <h2 className="text-base font-bold text-slate-900">Recent Orders</h2>
+                      <p className="text-xs text-slate-500">Latest customer activity</p>
+                      <div className="mt-4 space-y-3">
+                        {(overview.recent_orders || []).length === 0 ? (
+                          <p className="text-sm text-slate-500">No orders yet.</p>
+                        ) : (
+                          overview.recent_orders.map((ord) => (
+                            <div
+                              key={ord.id}
+                              className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/60 px-4 py-3 transition hover:bg-teal-50/40"
+                            >
+                              <div>
+                                <p className="text-sm font-semibold text-slate-900">
+                                  #{ord.order_number || ord.id?.slice(0, 8)}
+                                </p>
+                                <p className="text-xs text-slate-500">{ord.status || 'Placed'}</p>
+                              </div>
+                              <span className="text-sm font-bold text-teal-700">
+                                ₹{Number(ord.total_amount || 0).toLocaleString('en-IN')}
+                              </span>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </>
               )}
             </div>
           )}
