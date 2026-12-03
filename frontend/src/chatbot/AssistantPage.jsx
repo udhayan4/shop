@@ -10,6 +10,7 @@ import {
   ShoppingBag,
   Check,
   ExternalLink,
+  Camera,
 } from 'lucide-react'
 import { api } from '../services/api'
 import { useCart } from '../context/CartContext'
@@ -18,9 +19,9 @@ const WELCOME_MSG =
   "Hi! Welcome to Shopora. I'm your personal shopping assistant. What are you looking for today?"
 
 const DEFAULT_SUGGESTIONS = [
-  'Wireless headphones under ₹2,000',
-  'Return & refund policy',
-  'Where is my order?',
+  'Compare AeroPods Pro vs SoundCore Lite',
+  'Build a WFH desk setup under ₹5,000',
+  'Notify me when Minimalist Leather Backpack drops below ₹2,000',
   'Recommend popular products',
 ]
 
@@ -410,6 +411,46 @@ export default function AssistantPage() {
             }}
             className="sticky bottom-0 flex items-center gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:px-6"
           >
+            <label
+              title="Room / Desk Advisor: Upload a photo for product recommendations"
+              className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50"
+            >
+              <Camera className="h-4 w-4" />
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0]
+                  if (!file) return
+                  e.target.value = ''
+                  setMessages((prev) => [
+                    ...prev,
+                    { id: `u-${Date.now()}`, role: 'user', content: `Uploaded room/desk photo: ${file.name}` },
+                  ])
+                  setTyping(true)
+                  try {
+                    const res = await api.roomDeskAdvisor(file)
+                    setMessages((prev) => [
+                      ...prev,
+                      {
+                        id: `a-${Date.now()}`,
+                        role: 'assistant',
+                        content: res.advice,
+                        products: res.products || [],
+                      },
+                    ])
+                  } catch {
+                    setMessages((prev) => [
+                      ...prev,
+                      { id: `a-${Date.now()}`, role: 'assistant', content: 'Could not analyze photo right now.' },
+                    ])
+                  } finally {
+                    setTyping(false)
+                  }
+                }}
+              />
+            </label>
             <input
               type="text"
               value={input}

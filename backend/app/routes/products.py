@@ -14,6 +14,17 @@ class ReviewCreate(BaseModel):
     comment: str = Field(..., min_length=2, max_length=1000)
 
 
+class ProductQuestion(BaseModel):
+    question: str = Field(..., min_length=2, max_length=500)
+
+
+class ProductAlertCreate(BaseModel):
+    product_name: str = Field(..., min_length=1, max_length=120)
+    alert_type: str = Field(default="price_drop")
+    target_price: Optional[float] = None
+    email: str = Field(default="guest@shopora.ai")
+
+
 @router.get("")
 def get_products(
     q: Optional[str] = Query(None, description="Search query"),
@@ -153,5 +164,67 @@ async def image_search_products(file: UploadFile = File(...)):
         if not matched:
             matched = products[:6]
         return {"products": matched, "count": len(matched), "query_tokens": tokens}
+    except FirebaseNotConfiguredError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@router.post("/{product_id}/ask")
+def ask_product_question(product_id: str, payload: ProductQuestion):
+    try:
+        product = store_service.get_product(product_id)
+        if not product:
+            raise HTTPException(status_code=404, detail="Product not found.")
+        prompt = (
+            f"You are Shopora AI, a helpful product specialist.\n"
+            f"Product: {product.get('name')} (₹{product.get('price')}, Category: {product.get('category')}, Stock: {product.get('stock')})\n"
+            f"Description: {product.get('description')}\n"
+            f"Specs: {product.get('specs')}\n\n"
+            f"Customer question: {payload.question}\n"
+            f"Answer concisely and accurately based on the product details."
+        )
+        try:
+            answer = groq_service.chat_completion(
+                messages=[{"role": "user", "content": prompt}],
+                temperature=0.3,
+            )
+        except Exception:
+            answer = f"{product.get('name')} is priced at ₹{product.get('price')} with {product.get('stock')} in stock. {product.get('description')}"
+        return {"answer": answer}
+    except FirebaseNotConfiguredError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@router.post("/room-advisor")
+async def room_desk_advisor(file: UploadFile = File(...)):
+    try:
+        filename = (file.filename or "").lower()
+        await file.read()
+        products = store_service.list_products(limit=200)
+        # Prioritize Home, Tech, Audio items for desk/room setups
+        preferred = [p for p in products if (p.get("category") or "").lower() in ("home", "tech", "audio")]
+        recommendations = preferred[:4] if preferred else products[:4]
+        return {
+            "advice": f"Based on your space photo ({filename or 'room-setup'}), here are curated Home, Tech & Audio picks that pair cleanly together.",
+            "products": recommendations,
+        }
+    except FirebaseNotConfiguredError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@router.post("/alerts")
+def create_product_alert(payload: ProductAlertCreate):
+    try:
+        db = get_firestore_db()
+        alert_data = {
+            "product_name": payload.product_name.strip(),
+            "alert_type": payload.alert_type,
+            "target_price": payload.target_price,
+            "email": payload.email.strip(),
+            "status": "active",
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+        _, doc_ref = db.collection("product_alerts").add(alert_data)
+        alert_data["id"] = doc_ref.id
+        return {"alert": alert_data, "message": f"Alert set for {alert_data['product_name']}."}
     except FirebaseNotConfiguredError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc

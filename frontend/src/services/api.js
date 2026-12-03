@@ -123,4 +123,13 @@ export const api = {
     form.append('file', file)
     return request('/products/image-search', { method: 'POST', body: form })
   },
+  askProductQuestion: (productId, question) =>
+    request(`/products/${productId}/ask`, { method: 'POST', body: JSON.stringify({ question }) }),
+  roomDeskAdvisor: (file) => {
+    const form = new FormData()
+    form.append('file', file)
+    return request('/products/room-advisor', { method: 'POST', body: form })
+  },
+  createProductAlert: (payload) =>
+    request('/products/alerts', { method: 'POST', body: JSON.stringify(payload) }),
 }

@@ -20,6 +20,9 @@ export default function ProductDetailsPage() {
   const [reviewRating, setReviewRating] = useState(5)
   const [reviewComment, setReviewComment] = useState('')
   const [submittingReview, setSubmittingReview] = useState(false)
+  const [qaQuestion, setQaQuestion] = useState('')
+  const [qaAnswer, setQaAnswer] = useState('')
+  const [qaLoading, setQaLoading] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -187,6 +190,53 @@ export default function ProductDetailsPage() {
             </button>
           </div>
         </div>
+      </div>
+
+      {/* AI Product Q&A */}
+      <div className="mt-10 rounded-2xl border border-indigo-100 bg-indigo-50/40 p-6">
+        <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+          <Sparkles className="h-4 w-4 text-indigo-600" />
+          AI Product Q&amp;A
+        </h2>
+        <p className="mt-1 text-xs text-slate-500">
+          Ask about specs, compatibility, battery life, or warranty for {product.name}.
+        </p>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault()
+            if (!qaQuestion.trim()) return
+            setQaLoading(true)
+            try {
+              const res = await api.askProductQuestion(productId, qaQuestion.trim())
+              setQaAnswer(res.answer || '')
+            } catch {
+              setQaAnswer('Could not get an answer right now. Please try again.')
+            } finally {
+              setQaLoading(false)
+            }
+          }}
+          className="mt-3 flex gap-2"
+        >
+          <input
+            type="text"
+            placeholder={`Ask anything about ${product.name}...`}
+            value={qaQuestion}
+            onChange={(e) => setQaQuestion(e.target.value)}
+            className="flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm focus:border-indigo-600 focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={qaLoading}
+            className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+          >
+            {qaLoading ? 'Asking...' : 'Ask AI'}
+          </button>
+        </form>
+        {qaAnswer && (
+          <div className="mt-3 rounded-xl border border-indigo-100 bg-white p-4 text-sm text-slate-700">
+            {qaAnswer}
+          </div>
+        )}
       </div>
 
       {/* Reviews & AI Summary */}
