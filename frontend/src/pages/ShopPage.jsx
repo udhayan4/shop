@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Search } from 'lucide-react'
+import { Search, Mic, MicOff, Camera } from 'lucide-react'
 import { useProducts } from '../context/ProductsContext'
+import { api } from '../services/api'
 import ProductCard from '../components/ProductCard'
 
 const CATEGORIES = ['All', 'Audio', 'Wearables', 'Tech', 'Accessories', 'Home']
@@ -11,6 +12,10 @@ export default function ShopPage() {
   const [query, setQuery] = useState(searchParams.get('q') || '')
   const [category, setCategory] = useState(searchParams.get('category') || 'All')
   const [maxPrice, setMaxPrice] = useState('')
+  const [listening, setListening] = useState(false)
+  const [imageResults, setImageResults] = useState(null)
+  const [imageSearching, setImageSearching] = useState(false)
+  const fileInputRef = useRef(null)
   const { products: allProducts, loading, error } = useProducts()
 
   useEffect(() => {
@@ -18,13 +23,14 @@ export default function ShopPage() {
     setCategory(searchParams.get('category') || 'All')
   }, [searchParams])
 
-  // Instant 0ms client-side filtering
+  // Instant 0ms client-side filtering (or image search results)
   const filteredProducts = useMemo(() => {
+    const source = imageResults ?? allProducts
     const qLower = query.trim().toLowerCase()
     const catLower = category.toLowerCase()
     const maxP = maxPrice ? Number(maxPrice) : null
 
-    return allProducts.filter((item) => {
+    return source.filter((item) => {
       if (catLower !== 'all' && (item.category || '').toLowerCase() !== catLower) return false
       if (maxP !== null && Number(item.price) > maxP) return false
       if (qLower) {
@@ -33,7 +39,42 @@ export default function ShopPage() {
       }
       return true
     })
-  }, [allProducts, query, category, maxPrice])
+  }, [allProducts, imageResults, query, category, maxPrice])
+
+  function handleVoiceSearch() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
+    if (!SpeechRecognition) {
+      alert('Voice search is not supported in this browser. Please use Chrome or Edge.')
+      return
+    }
+    const recognition = new SpeechRecognition()
+    recognition.lang = 'en-IN'
+    recognition.interimResults = false
+    recognition.onstart = () => setListening(true)
+    recognition.onend = () => setListening(false)
+    recognition.onerror = () => setListening(false)
+    recognition.onresult = (event) => {
+      const transcript = event.results?.[0]?.[0]?.transcript || ''
+      setImageResults(null)
+      setQuery(transcript)
+    }
+    recognition.start()
+  }
+
+  async function handleImageUpload(e) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setImageSearching(true)
+    try {
+      const res = await api.imageSearchProducts(file)
+      setImageResults(res.products || [])
+    } catch {
+      setImageResults(null)
+    } finally {
+      setImageSearching(false)
+      e.target.value = ''
+    }
+  }
 
   function updateCategory(cat) {
     setCategory(cat)
@@ -93,6 +134,47 @@ export default function ShopPage() {
           <option value="3500">Under ₹3,500</option>
           <option value="5000">Under ₹5,000</option>
         </select>
+
+        <button
+          type="button"
+          onClick={handleVoiceSearch}
+          title="Search by voice"
+          className={`inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition ${
+            listening
+              ? 'border-rose-300 bg-rose-50 text-rose-600'
+              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+          }`}
+        >
+          {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+          <span className="hidden sm:inline">{listening ? 'Listening...' : 'Voice'}</span>
+        </button>
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          onChange={handleImageUpload}
+          className="hidden"
+        />
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={imageSearching}
+          title="Search by image"
+          className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+        >
+          <Camera className="h-4 w-4" />
+          <span className="hidden sm:inline">{imageSearching ? 'Searching...' : 'Image'}</span>
+        </button>
+        {imageResults && (
+          <button
+            type="button"
+            onClick={() => setImageResults(null)}
+            className="h-10 rounded-xl bg-slate-100 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-200"
+          >
+            Clear Image
+          </button>
+        )}
       </div>
 
       {/* Results */}

@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom'
 import { Sparkles } from 'lucide-react'
 import { CartProvider, useCart } from './context/CartContext'
 import { ProductsProvider } from './context/ProductsContext'
+import { WishlistProvider } from './context/WishlistContext'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import HomePage from './pages/HomePage'
@@ -11,6 +12,7 @@ import CategoriesPage from './pages/CategoriesPage'
 import ProductDetailsPage from './pages/ProductDetailsPage'
 import CartPage from './pages/CartPage'
 import OrdersPage from './pages/OrdersPage'
+import WishlistPage from './pages/WishlistPage'
 import AssistantPage from './chatbot/AssistantPage'
 import AdminDashboard from './dashboard/AdminDashboard'
 
@@ -29,6 +31,7 @@ function AppShell() {
           <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/products/:productId" element={<ProductDetailsPage />} />
           <Route path="/cart" element={<CartPage />} />
+          <Route path="/wishlist" element={<WishlistPage />} />
           <Route path="/orders" element={<OrdersPage />} />
           <Route path="/assistant" element={<AssistantPage />} />
           <Route path="/admin/*" element={<AdminDashboard />} />
@@ -53,9 +56,11 @@ function AppShell() {
 export default function App() {
   return (
     <ProductsProvider>
-      <CartProvider>
-        <AppShell />
-      </CartProvider>
+      <WishlistProvider>
+        <CartProvider>
+          <AppShell />
+        </CartProvider>
+      </WishlistProvider>
     </ProductsProvider>
   )
 }

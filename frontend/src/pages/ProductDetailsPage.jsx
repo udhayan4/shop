@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ShoppingBag, MessageSquare, Check } from 'lucide-react'
+import { ArrowLeft, ShoppingBag, MessageSquare, Check, Star, Sparkles } from 'lucide-react'
 import { api } from '../services/api'
 import { useCart } from '../context/CartContext'
 
@@ -13,6 +13,13 @@ export default function ProductDetailsPage() {
   const [added, setAdded] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [reviews, setReviews] = useState([])
+  const [avgRating, setAvgRating] = useState(0)
+  const [summary, setSummary] = useState(null)
+  const [reviewAuthor, setReviewAuthor] = useState('')
+  const [reviewRating, setReviewRating] = useState(5)
+  const [reviewComment, setReviewComment] = useState('')
+  const [submittingReview, setSubmittingReview] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -28,6 +35,21 @@ export default function ProductDetailsPage() {
       .finally(() => {
         if (active) setLoading(false)
       })
+    api
+      .getProductReviews(productId)
+      .then((res) => {
+        if (active) {
+          setReviews(res.reviews || [])
+          setAvgRating(res.average_rating || 0)
+        }
+      })
+      .catch(() => {})
+    api
+      .getProductReviewsSummary(productId)
+      .then((res) => {
+        if (active) setSummary(res)
+      })
+      .catch(() => {})
     return () => {
       active = false
     }
@@ -164,6 +186,124 @@ export default function ProductDetailsPage() {
               Ask AI
             </button>
           </div>
+        </div>
+      </div>
+
+      {/* Reviews & AI Summary */}
+      <div className="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-3">
+        <div className="lg:col-span-1 space-y-6">
+          <div className="rounded-2xl border border-teal-100 bg-teal-50/50 p-6">
+            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+              <Sparkles className="h-4 w-4 text-teal-600" />
+              AI Review Summary
+            </h2>
+            <div className="mt-2 flex items-center gap-2">
+              <Star className="h-5 w-5 fill-amber-400 text-amber-400" />
+              <span className="text-lg font-bold text-slate-900">{avgRating || 'New'}</span>
+              <span className="text-xs text-slate-500">({reviews.length} reviews)</span>
+            </div>
+            {summary?.summary && <p className="mt-3 text-sm text-slate-700">{summary.summary}</p>}
+            {summary?.pros?.length > 0 && (
+              <div className="mt-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Pros</p>
+                <ul className="mt-1 space-y-1 text-xs text-slate-700">
+                  {summary.pros.map((p, i) => (
+                    <li key={i}>• {p}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {summary?.cons?.length > 0 && (
+              <div className="mt-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-rose-700">Cons</p>
+                <ul className="mt-1 space-y-1 text-xs text-slate-700">
+                  {summary.cons.map((c, i) => (
+                    <li key={i}>• {c}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault()
+              if (!reviewComment.trim()) return
+              setSubmittingReview(true)
+              try {
+                const res = await api.createProductReview(productId, {
+                  author: reviewAuthor.trim() || 'Shopper',
+                  rating: Number(reviewRating),
+                  comment: reviewComment.trim(),
+                })
+                setReviews((prev) => [res.review, ...prev])
+                setReviewComment('')
+                const sumRes = await api.getProductReviewsSummary(productId).catch(() => null)
+                if (sumRes) setSummary(sumRes)
+              } finally {
+                setSubmittingReview(false)
+              }
+            }}
+            className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4"
+          >
+            <h3 className="text-base font-bold text-slate-900">Write a Review</h3>
+            <input
+              type="text"
+              placeholder="Your name (optional)"
+              value={reviewAuthor}
+              onChange={(e) => setReviewAuthor(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+            />
+            <select
+              value={reviewRating}
+              onChange={(e) => setReviewRating(Number(e.target.value))}
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+            >
+              {[5, 4, 3, 2, 1].map((r) => (
+                <option key={r} value={r}>
+                  {r} Star{r > 1 ? 's' : ''}
+                </option>
+              ))}
+            </select>
+            <textarea
+              rows={3}
+              required
+              placeholder="Share your experience..."
+              value={reviewComment}
+              onChange={(e) => setReviewComment(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={submittingReview}
+              className="w-full rounded-xl bg-teal-600 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
+            >
+              {submittingReview ? 'Submitting...' : 'Submit Review'}
+            </button>
+          </form>
+        </div>
+
+        <div className="lg:col-span-2 space-y-4">
+          <h3 className="text-lg font-bold text-slate-900">Customer Reviews ({reviews.length})</h3>
+          {reviews.length === 0 ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+              No reviews yet. Be the first to review this product!
+            </div>
+          ) : (
+            reviews.map((rev) => (
+              <div key={rev.id} className="rounded-2xl border border-slate-200 bg-white p-5">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-slate-900">{rev.author || 'Shopper'}</span>
+                  <div className="flex items-center gap-1">
+                    {Array.from({ length: rev.rating || 5 }).map((_, idx) => (
+                      <Star key={idx} className="h-4 w-4 fill-amber-400 text-amber-400" />
+                    ))}
+                  </div>
+                </div>
+                <p className="mt-2 text-sm text-slate-600">{rev.comment}</p>
+              </div>
+            ))
+          )}
         </div>
       </div>
     </div>

@@ -1,9 +1,11 @@
 import React, { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { ShoppingBag, Sparkles, Menu, X, ShieldCheck } from 'lucide-react'
+import { ShoppingBag, Sparkles, Menu, X, ShieldCheck, Heart } from 'lucide-react'
+import { useWishlist } from '../context/WishlistContext'
 
 export default function Navbar({ cartCount = 0 }) {
   const [mobileOpen, setMobileOpen] = useState(false)
+  const { wishlist } = useWishlist()
 
   const navLinkClass = ({ isActive }) =>
     `rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
@@ -42,6 +44,18 @@ export default function Navbar({ cartCount = 0 }) {
         </nav>
 
         <div className="flex items-center gap-2.5">
+          <Link
+            to="/wishlist"
+            className="relative flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 shadow-xs transition hover:border-rose-300 hover:bg-rose-50/40 hover:text-rose-600"
+            title="Wishlist"
+          >
+            <Heart className="h-4 w-4" />
+            {wishlist.length > 0 && (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-xs font-bold text-white">
+                {wishlist.length}
+              </span>
+            )}
+          </Link>
           <Link
             to="/cart"
             className="relative flex h-9 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 shadow-xs transition hover:border-teal-300 hover:bg-teal-50/40 hover:text-teal-700"

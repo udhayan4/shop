@@ -75,6 +75,40 @@ export default function OrdersPage() {
                 ))}
               </div>
 
+              {/* Live Order Tracking Timeline */}
+              {(() => {
+                const steps = ['placed', 'packed', 'shipped', 'delivered']
+                const currentIdx = Math.max(0, steps.indexOf((order.status || 'placed').toLowerCase()))
+                return (
+                  <div className="mt-4 border-t border-slate-100 pt-4">
+                    <div className="flex items-center justify-between">
+                      {steps.map((step, idx) => {
+                        const done = idx <= currentIdx
+                        return (
+                          <div key={step} className="flex flex-1 items-center">
+                            <div className="flex flex-col items-center">
+                              <span
+                                className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${
+                                  done ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-400'
+                                }`}
+                              >
+                                {idx + 1}
+                              </span>
+                              <span className={`mt-1 text-[11px] font-medium capitalize ${done ? 'text-teal-700' : 'text-slate-400'}`}>
+                                {step}
+                              </span>
+                            </div>
+                            {idx < steps.length - 1 && (
+                              <div className={`mx-2 h-0.5 flex-1 ${idx < currentIdx ? 'bg-teal-600' : 'bg-slate-200'}`} />
+                            )}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )
+              })()}
+
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                 <p className="text-xs text-slate-500">{order.tracking_note || 'Order confirmed.'}</p>
                 <button

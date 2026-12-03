@@ -1,12 +1,15 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
-import { ShoppingBag, Check, Eye } from 'lucide-react'
+import { ShoppingBag, Check, Eye, Heart } from 'lucide-react'
 import { useCart } from '../context/CartContext'
+import { useWishlist } from '../context/WishlistContext'
 
 export default function ProductCard({ product, compact = false }) {
   const { addToCart } = useCart()
+  const { isWishlisted, toggleWishlist } = useWishlist()
   const [added, setAdded] = React.useState(false)
   const inStock = Number(product.stock ?? 0) > 0
+  const wishlisted = isWishlisted(product.id)
 
   function handleAdd() {
     if (!inStock) return
@@ -45,6 +48,18 @@ export default function ProductCard({ product, compact = false }) {
         >
           {inStock ? 'In Stock' : 'Sold Out'}
         </span>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            toggleWishlist(product)
+          }}
+          title={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+          className="absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-slate-600 shadow-sm transition hover:scale-105 hover:text-rose-500"
+        >
+          <Heart className={`h-4 w-4 ${wishlisted ? 'fill-rose-500 text-rose-500' : ''}`} />
+        </button>
       </Link>
 
       <div className="flex flex-1 flex-col p-4">

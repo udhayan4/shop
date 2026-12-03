@@ -1,6 +1,11 @@
 import { auth } from '../firebase/config'
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(/\/$/, '')
+const rawBase = import.meta.env.VITE_API_BASE_URL || ''
+const API_BASE = (
+  import.meta.env.DEV
+    ? rawBase || 'http://localhost:8000'
+    : (rawBase && !rawBase.includes('localhost') && !rawBase.includes('127.0.0.1') ? rawBase : 'https://shop-vjpb.onrender.com')
+).replace(/\/$/, '')
 const SESSION_KEY = 'shopora_session_id'
 
 export function getShoporaSessionId() {
@@ -108,4 +113,14 @@ export const api = {
     request(`/admin/support/tickets/${ticketId}`, { method: 'PATCH', body: JSON.stringify(payload) }),
   adminUpdateSettings: (payload) =>
     request('/admin/settings', { method: 'PUT', body: JSON.stringify(payload) }),
+
+  getProductReviews: (productId) => request(`/products/${productId}/reviews`),
+  createProductReview: (productId, payload) =>
+    request(`/products/${productId}/reviews`, { method: 'POST', body: JSON.stringify(payload) }),
+  getProductReviewsSummary: (productId) => request(`/products/${productId}/reviews/summary`),
+  imageSearchProducts: (file) => {
+    const form = new FormData()
+    form.append('file', file)
+    return request('/products/image-search', { method: 'POST', body: form })
+  },
 }
