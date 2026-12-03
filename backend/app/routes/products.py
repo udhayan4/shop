@@ -2,7 +2,7 @@ from typing import Optional
 from datetime import datetime, timezone
 from fastapi import APIRouter, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
-from app.firebase.client import FirebaseNotConfiguredError, get_firestore_client
+from app.firebase.client import FirebaseNotConfiguredError, get_firestore_db
 from app.services import groq_service, store_service
 
 router = APIRouter(prefix="/products", tags=["Products"])
@@ -51,7 +51,7 @@ def get_product_detail(product_id: str):
 @router.get("/{product_id}/reviews")
 def get_product_reviews(product_id: str):
     try:
-        db = get_firestore_client()
+        db = get_firestore_db()
         docs = (
             db.collection("products")
             .document(product_id)
@@ -77,7 +77,7 @@ def create_product_review(product_id: str, payload: ReviewCreate):
         product = store_service.get_product(product_id)
         if not product:
             raise HTTPException(status_code=404, detail="Product not found.")
-        db = get_firestore_client()
+        db = get_firestore_db()
         review_data = {
             "author": payload.author.strip() or "Shopper",
             "rating": payload.rating,
@@ -94,7 +94,7 @@ def create_product_review(product_id: str, payload: ReviewCreate):
 @router.get("/{product_id}/reviews/summary")
 def summarize_product_reviews(product_id: str):
     try:
-        db = get_firestore_client()
+        db = get_firestore_db()
         docs = db.collection("products").document(product_id).collection("reviews").limit(30).stream()
         reviews = [doc.to_dict() or {} for doc in docs]
         if not reviews:
